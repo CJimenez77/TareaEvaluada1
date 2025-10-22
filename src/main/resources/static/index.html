@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Usuarios</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        input, button { margin: 5px; padding: 5px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+        th, td { border: 1px solid black; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        .form-container { margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+<h1>Gestión de Usuarios</h1>
+
+<!-- Formulario de creación -->
+<div class="form-container">
+    <h2>Crear Usuario</h2>
+    <input id="nombre" placeholder="Nombre">
+    <input id="apellido" placeholder="Apellido">
+    <input id="telefono" placeholder="Teléfono">
+    <input id="email" placeholder="Email">
+    <input id="direccion" placeholder="Dirección">
+    <button onclick="crearUsuario()">Crear</button>
+</div>
+
+<!-- Formulario de actualización -->
+<div class="form-container" id="formActualizar" style="display:none;">
+    <h2>Actualizar Usuario</h2>
+    <input id="updateId" type="hidden">
+    <input id="updateNombre" placeholder="Nombre">
+    <input id="updateApellido" placeholder="Apellido">
+    <input id="updateTelefono" placeholder="Teléfono">
+    <input id="updateEmail" placeholder="Email">
+    <input id="updateDireccion" placeholder="Dirección">
+    <button onclick="guardarActualizacion()">Guardar Cambios</button>
+    <button onclick="cancelarActualizacion()">Cancelar</button>
+</div>
+
+<h2>Usuarios Registrados</h2>
+<button onclick="listarUsuarios()">Refrescar Lista</button>
+<table id="tablaUsuarios">
+    <thead>
+    <tr>
+        <th>ID</th><th>Nombre</th><th>Apellido</th><th>Teléfono</th><th>Email</th><th>Dirección</th><th>Acciones</th>
+    </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<script>
+    const apiUrl = "http://localhost:8080/usuarios";
+
+    function listarUsuarios() {
+        fetch(apiUrl)
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.querySelector("#tablaUsuarios tbody");
+                tbody.innerHTML = "";
+                data.forEach(u => {
+                    tbody.innerHTML += `
+                            <tr>
+                                <td>${u.id}</td>
+                                <td>${u.nombre}</td>
+                                <td>${u.apellido}</td>
+                                <td>${u.numeroTelefono || ''}</td>
+                                <td>${u.email || ''}</td>
+                                <td>${u.direccion || ''}</td>
+                                <td>
+                                    <button onclick="mostrarFormularioActualizar(${u.id}, '${u.nombre}', '${u.apellido}', '${u.numeroTelefono || ''}', '${u.email || ''}', '${u.direccion || ''}')">Editar</button>
+                                    <button onclick="eliminarUsuario(${u.id})">Eliminar</button>
+                                </td>
+                            </tr>
+                        `;
+                });
+            });
+    }
+
+    function crearUsuario() {
+        const usuario = {
+            nombre: document.getElementById("nombre").value,
+            apellido: document.getElementById("apellido").value,
+            numeroTelefono: document.getElementById("telefono").value,
+            email: document.getElementById("email").value,
+            direccion: document.getElementById("direccion").value
+        };
+
+        fetch(apiUrl + "/crear", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(usuario)
+        })
+            .then(() => {
+                listarUsuarios();
+                limpiarCampos();
+            });
+    }
+
+    function eliminarUsuario(id) {
+        if (confirm("¿Seguro que deseas eliminar este usuario?")) {
+            fetch(apiUrl + "/eliminar/" + id, { method: "DELETE" })
+                .then(() => listarUsuarios());
+        }
+    }
+
+    function mostrarFormularioActualizar(id, nombre, apellido, telefono, email, direccion) {
+        document.getElementById("formActualizar").style.display = "block";
+        document.getElementById("updateId").value = id;
+        document.getElementById("updateNombre").value = nombre;
+        document.getElementById("updateApellido").value = apellido;
+        document.getElementById("updateTelefono").value = telefono;
+        document.getElementById("updateEmail").value = email;
+        document.getElementById("updateDireccion").value = direccion;
+    }
+
+    function guardarActualizacion() {
+        const id = document.getElementById("updateId").value;
+        const usuario = {
+            nombre: document.getElementById("updateNombre").value,
+            apellido: document.getElementById("updateApellido").value,
+            numeroTelefono: document.getElementById("updateTelefono").value,
+            email: document.getElementById("updateEmail").value,
+            direccion: document.getElementById("updateDireccion").value
+        };
+
+        fetch(apiUrl + "/actualizar/" + id, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(usuario)
+        })
+            .then(() => {
+                listarUsuarios();
+                cancelarActualizacion();
+            });
+    }
+
+    function cancelarActualizacion() {
+        document.getElementById("formActualizar").style.display = "none";
+    }
+
+    function limpiarCampos() {
+        document.getElementById("nombre").value = "";
+        document.getElementById("apellido").value = "";
+        document.getElementById("telefono").value = "";
+        document.getElementById("email").value = "";
+        document.getElementById("direccion").value = "";
+    }
+
+    // Cargar usuarios al abrir la página
+    listarUsuarios();
+</script>
+</body>
+</html>
